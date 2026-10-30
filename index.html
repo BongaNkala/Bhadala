@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bhadala Payroll</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+:root{--teal:#0f5e5a;--teal2:#14807a;--bg:#f4f6f6;--ink:#1b2a2a;--mut:#667;--line:#dde3e3}
+*{box-sizing:border-box}body{margin:0;font:14px Segoe UI,Calibri,sans-serif;color:var(--ink);background:var(--bg);display:flex;height:100vh}
+nav{width:210px;background:var(--teal);color:#fff;padding:18px 0;flex-shrink:0}
+nav h1{margin:0 18px 18px;font-size:22px}nav h1 small{display:block;font-size:11px;font-weight:400;opacity:.7}
+nav a{display:block;padding:10px 18px;cursor:pointer;color:#d6eceb}nav a.on,nav a:hover{background:var(--teal2);color:#fff}
+main{flex:1;overflow:auto;padding:24px 28px}h2{margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.kpi b{display:block;font-size:22px;color:var(--teal)}.kpi span{color:var(--mut)}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}th{background:#eef3f3;font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+input,select{padding:7px 9px;border:1px solid #c5cece;border-radius:5px;font:inherit;width:100%}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}.f{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+button{background:var(--teal);color:#fff;border:0;border-radius:5px;padding:8px 14px;cursor:pointer;font:inherit}button.g{background:#fff;color:var(--teal);border:1px solid var(--teal)}button.r{background:#a33}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:14px}.row .sp{flex:1}.note{color:var(--mut);font-size:12px}
+#slip{display:none}
+@media print{nav,main{display:none}#slip{display:block;padding:20px}body{background:#fff;display:block;height:auto}}
+.slip h3{margin:0 0 4px;color:var(--teal)}.slip table td{padding:5px 8px}
+</style></head><body>
+<nav><h1>Bhadala<small>Payroll</small></h1><div id="menu"></div></nav>
+<main id="v"></main><div id="slip"></div>
+<script>
+const TAX_DEFAULT={year:'2026/27',brackets:[[0,0,.18],[245100,44118,.26],[383100,79998,.31],[530200,125599,.36],[695800,185215,.39],[887000,259783,.41],[1878600,666339,.45]],
+ rebate:[17820,9765,3249],uifRate:.01,uifCap:177.12,sdlRate:.01,medCredit:[364,364,246],retPct:.275,retCap:430000};
+let db={company:{name:'',reg:'',payeRef:'',uifRef:'',sdlRef:'',address:'',sdl:true},tax:TAX_DEFAULT,employees:[],runs:[]};
+let tab='dash',edit=null,period=new Date().toISOString().slice(0,7),inputs={},preview=null;
+const R=n=>'R '+(+n||0).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const save=()=>window.api.save(db);
+function ageAt(dob,end){if(!dob)return 30;const d=new Date(dob),e=new Date(end);let a=e.getFullYear()-d.getFullYear();if(e<new Date(e.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
+function calc(emp,add,ded,per){
+  const t=db.tax,gross=(+emp.basic||0)+(+add||0);
+  const [y,m]=per.split('-').map(Number),tyEnd=(m>=3?y+1:y)+'-02-28',ann=gross*12;
+  const ret=(+emp.retPct||0)/100*gross;
+  const retDed=Math.min(ret*12,t.retPct*ann,t.retCap),taxable=Math.max(0,ann-retDed);
+  let b=t.brackets[0];for(const x of t.brackets)if(taxable>x[0])b=x;
+  let tax=b[1]+b[2]*(taxable-b[0]);const age=ageAt(emp.dob,tyEnd);
+  const reb=t.rebate[0]+(age>=65?t.rebate[1]:0)+(age>=75?t.rebate[2]:0);
+  const mm=+emp.medMembers||0,cred=mm?((Math.min(mm,2)*t.medCredit[0]+Math.max(0,mm-2)*t.medCredit[2])*12):0;
+  const paye=Math.max(0,Math.max(0,tax-reb)-cred)/12;
+  const uif=Math.min(gross*t.uifRate,t.uifCap),sdl=db.company.sdl?gross*t.sdlRate:0;
+  const net=gross-paye-uif-ret-(+ded||0);
+  return{empId:emp.id,name:emp.name,basic:+emp.basic||0,add:+add||0,gross,paye,uif,uifEr:uif,sdl,ret,ded:+ded||0,net};
+}
+function render(){
+  $('#menu').innerHTML=[['dash','Dashboard'],['emp','Employees'],['run','Payroll Run'],['hist','Payslips & History'],['rep','Reports (EMP201)'],['set','Settings & Tax Tables']]
+   .map(([k,l])=>`<a class="${tab===k?'on':''}" onclick="go('${k}')">${l}</a>`).join('');
+  ({dash,emp,run,hist,rep,set})[tab]();
+}
+const go=k=>{tab=k;edit=null;render()};
+function dash(){const last=db.runs.at(-1);
+ $('#v').innerHTML=`<h2>${esc(db.company.name||'Welcome to Bhadala')}</h2>
+ ${!db.company.name?'<div class="card">Start in <b>Settings</b> to add your company details, then add employees and run payroll.</div>':''}
+ <div class="grid"><div class="card kpi"><b>${db.employees.length}</b><span>Employees</span></div>
+ <div class="card kpi"><b>${db.runs.length}</b><span>Payroll runs</span></div>
+ <div class="card kpi"><b>${last?R(last.lines.reduce((a,l)=>a+l.net,0)):'-'}</b><span>Last net pay ${last?last.period:''}</span></div>
+ <div class="card kpi"><b>${last?R(last.lines.reduce((a,l)=>a+l.paye+l.uif*2+l.sdl,0)):'-'}</b><span>Last EMP201 total</span></div></div>
+ <div class="card note">Tax tables loaded: ${esc(db.tax.year)}. Always verify tables against SARS before running live payroll.</div>`}
+const fld=(k,l,v,t='text')=>`<div><label>${l}</label><input type="${t}" id="e_${k}" value="${esc(v)}"></div>`;
+function emp(){
+ if(edit){const e=edit;$('#v').innerHTML=`<h2>${e.name?'Edit':'New'} employee</h2><div class="card"><div class="f">
+ ${fld('name','Full name',e.name)}${fld('idNo','ID / passport number',e.idNo)}${fld('taxNo','Income tax number',e.taxNo)}
+ ${fld('dob','Date of birth',e.dob,'date')}${fld('start','Start date',e.start,'date')}${fld('position','Position',e.position)}
+ ${fld('basic','Monthly basic salary (R)',e.basic,'number')}${fld('retPct','Retirement fund contribution (% of gross)',e.retPct,'number')}${fld('medMembers','Medical aid members (incl. employee)',e.medMembers,'number')}
+ </div><div class="row" style="margin-top:14px"><button onclick="saveEmp()">Save</button><button class="g" onclick="go('emp')">Cancel</button></div></div>`;return}
+ $('#v').innerHTML=`<div class="row"><h2 class="sp">Employees</h2><button onclick="edit={id:Date.now()};render()">+ Add employee</button></div>
+ <div class="card"><table><tr><th>Name</th><th>Position</th><th>Tax no.</th><th class="n">Basic salary</th><th></th></tr>
+ ${db.employees.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.position)}</td><td>${esc(e.taxNo)}</td><td class="n">${R(e.basic)}</td>
+ <td class="n"><button class="g" onclick="edit={...db.employees.find(x=>x.id==${e.id})};render()">Edit</button> <button class="r" onclick="delEmp(${e.id})">Delete</button></td></tr>`).join('')||'<tr><td colspan=5 class="note">No employees yet.</td></tr>'}</table></div>`}
+function saveEmp(){const e={...edit};for(const k of['name','idNo','taxNo','dob','start','position','basic','retPct','medMembers'])e[k]=$('#e_'+k).value;
+ if(!e.name.trim())return alert('Name is required');const i=db.employees.findIndex(x=>x.id==e.id);i<0?db.employees.push(e):db.employees[i]=e;save();go('emp')}
+function delEmp(id){if(confirm('Delete this employee? Past payroll runs are kept.')){db.employees=db.employees.filter(e=>e.id!=id);save();render()}}
+function run(){
+ $('#v').innerHTML=`<h2>Payroll Run</h2><div class="card"><div class="row"><div><label>Pay period</label><input type="month" id="per" value="${period}" onchange="period=this.value;preview=null;render()"></div>
+ <span class="sp"></span><button onclick="doPreview()">Calculate</button></div>
+ <table><tr><th>Employee</th><th class="n">Basic</th><th class="n">Additions (overtime, bonus)</th><th class="n">Other deductions</th></tr>
+ ${db.employees.map(e=>{const i=inputs[period+e.id]||{};return`<tr><td>${esc(e.name)}</td><td class="n">${R(e.basic)}</td>
+ <td><input type="number" value="${i.add||''}" onchange="setIn(${e.id},'add',this.value)"></td><td><input type="number" value="${i.ded||''}" onchange="setIn(${e.id},'ded',this.value)"></td></tr>`}).join('')||'<tr><td colspan=4 class="note">Add employees first.</td></tr>'}</table></div>
+ ${preview?`<div class="card"><table><tr><th>Employee</th><th class="n">Gross</th><th class="n">PAYE</th><th class="n">UIF</th><th class="n">Retirement</th><th class="n">Other ded.</th><th class="n">Net pay</th></tr>
+ ${preview.map(l=>`<tr><td>${esc(l.name)}</td><td class="n">${R(l.gross)}</td><td class="n">${R(l.paye)}</td><td class="n">${R(l.uif)}</td><td class="n">${R(l.ret)}</td><td class="n">${R(l.ded)}</td><td class="n"><b>${R(l.net)}</b></td></tr>`).join('')}
+ <tr><th>Total</th>${['gross','paye','uif','ret','ded','net'].map(k=>`<th class="n">${R(preview.reduce((a,l)=>a+l[k],0))}</th>`).join('')}</tr></table>
+ <div class="row" style="margin-top:14px"><button onclick="finalize()">Finalize run for ${period}</button><span class="note">Replaces any existing run for this period.</span></div></div>`:''}`}
+function setIn(id,k,v){(inputs[period+id]=inputs[period+id]||{})[k]=v}
+function doPreview(){preview=db.employees.map(e=>{const i=inputs[period+e.id]||{};return calc(e,i.add,i.ded,period)});render()}
+function finalize(){db.runs=db.runs.filter(r=>r.period!==period);db.runs.push({period,lines:preview,at:new Date().toISOString()});db.runs.sort((a,b)=>a.period<b.period?-1:1);save();preview=null;go('hist')}
+function hist(){
+ $('#v').innerHTML=`<h2>Payslips & History</h2>${db.runs.slice().reverse().map(r=>`<div class="card"><div class="row"><b class="sp">${r.period}</b><span class="note">Net ${R(r.lines.reduce((a,l)=>a+l.net,0))}</span></div>
+ <table>${r.lines.map(l=>`<tr><td>${esc(l.name)}</td><td class="n">${R(l.net)}</td><td class="n"><button class="g" onclick="slip('${r.period}',${l.empId})">Payslip</button></td></tr>`).join('')}</table></div>`).join('')||'<div class="card note">No finalized runs yet.</div>'}`}
+async function slip(p,id){const l=db.runs.find(r=>r.period===p).lines.find(x=>x.empId==id),e=db.employees.find(x=>x.id==id)||{},c=db.company;
+ $('#slip').innerHTML=`<div class="slip"><h3>${esc(c.name)}</h3><div class="note">${esc(c.address)}</div><h2>Payslip - ${p}</h2>
+ <p><b>${esc(l.name)}</b><br>Position: ${esc(e.position)} &nbsp; Tax no.: ${esc(e.taxNo)} &nbsp; ID: ${esc(e.idNo)}</p>
+ <table><tr><th>Earnings</th><th class="n">Amount</th></tr><tr><td>Basic salary</td><td class="n">${R(l.basic)}</td></tr><tr><td>Additions</td><td class="n">${R(l.add)}</td></tr><tr><th>Gross</th><th class="n">${R(l.gross)}</th></tr>
+ <tr><th>Deductions</th><th></th></tr><tr><td>PAYE</td><td class="n">${R(l.paye)}</td></tr><tr><td>UIF (employee)</td><td class="n">${R(l.uif)}</td></tr><tr><td>Retirement fund</td><td class="n">${R(l.ret)}</td></tr><tr><td>Other deductions</td><td class="n">${R(l.ded)}</td></tr>
+ <tr><th>Net pay</th><th class="n">${R(l.net)}</th></tr></table><p class="note">Employer contributions: UIF ${R(l.uifEr)}, SDL ${R(l.sdl)}</p></div>`;await window.api.print()}
+function rep(){
+ $('#v').innerHTML=`<h2>EMP201 Summary</h2>${db.runs.slice().reverse().map(r=>{const s=k=>r.lines.reduce((a,l)=>a+l[k],0),uif=s('uif')+s('uifEr');
+ return`<div class="card"><div class="row"><b class="sp">${r.period}</b><button class="g" onclick="csv('${r.period}')">Export CSV</button></div>
+ <table><tr><td>PAYE</td><td class="n">${R(s('paye'))}</td></tr><tr><td>UIF (employee + employer)</td><td class="n">${R(uif)}</td></tr><tr><td>SDL</td><td class="n">${R(s('sdl'))}</td></tr>
+ <tr><th>Total payable to SARS</th><th class="n">${R(s('paye')+uif+s('sdl'))}</th></tr></table></div>`}).join('')||'<div class="card note">No finalized runs yet.</div>'}
+function csv(p){const r=db.runs.find(x=>x.period===p),h='Name,Basic,Additions,Gross,PAYE,UIF_EE,UIF_ER,SDL,Retirement,OtherDed,Net\n';
+ window.api.exportFile(`bhadala-${p}.csv`,h+r.lines.map(l=>[`"${l.name}"`,l.basic,l.add,l.gross,l.paye,l.uif,l.uifEr,l.sdl,l.ret,l.ded,l.net].map(v=>typeof v==='number'?v.toFixed(2):v).join(',')).join('\n'))}
+function set(){const c=db.company,t=db.tax;
+ $('#v').innerHTML=`<h2>Settings</h2><div class="card"><h3>Company</h3><div class="f">
+ ${['name:Company name','reg:Registration no.','payeRef:PAYE reference','uifRef:UIF reference','sdlRef:SDL reference','address:Address'].map(x=>{const[k,l]=x.split(':');return`<div><label>${l}</label><input id="c_${k}" value="${esc(c[k])}"></div>`}).join('')}
+ <div><label>SDL applies (annual payroll over R500,000)</label><select id="c_sdl"><option value="1" ${c.sdl?'selected':''}>Yes</option><option value="0" ${c.sdl?'':'selected'}>No</option></select></div></div>
+ <div class="row" style="margin-top:14px"><button onclick="saveCo()">Save company</button></div></div>
+ <div class="card"><h3>Tax tables (${esc(t.year)})</h3><p class="note">Defaults follow published 2026/27 SARS figures; the upper brackets were calculated from the 3.4% adjustment. Check every figure against SARS before live use. You can edit the JSON below.</p>
+ <textarea id="tx" style="width:100%;height:180px;font:12px Consolas,monospace">${esc(JSON.stringify(t,null,1))}</textarea>
+ <div class="row" style="margin-top:10px"><button onclick="saveTax()">Save tax tables</button><button class="g" onclick="db.tax=TAX_DEFAULT;save();render()">Reset to defaults</button></div></div>
+ <div class="card"><h3>Backup</h3><button class="g" onclick="window.api.exportFile('bhadala-backup.json',JSON.stringify(db,null,2))">Export full backup</button></div>`}
+function saveCo(){for(const k of['name','reg','payeRef','uifRef','sdlRef','address'])db.company[k]=$('#c_'+k).value;db.company.sdl=$('#c_sdl').value==='1';save();alert('Saved');render()}
+function saveTax(){try{db.tax=JSON.parse($('#tx').value);save();alert('Tax tables saved')}catch{alert('Invalid JSON')}}
+(async()=>{const d=await window.api.load();if(d)db={...db,...d};render()})();
+</script></body></html>
