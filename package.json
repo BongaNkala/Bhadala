@@ -1,18 +1,54 @@
 {
   "name": "bhadala",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "description": "Bhadala Payroll - South African payroll software",
   "author": "Bhadala",
   "main": "main.js",
-  "scripts": { "start": "electron ." },
-  "devDependencies": { "electron": "31.7.7", "electron-builder": "25.1.8" },
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "25.1.8"
+  },
   "build": {
     "appId": "co.bhadala.payroll",
     "productName": "Bhadala",
     "artifactName": "Bhadala-Setup-${version}.exe",
-    "files": ["main.js", "preload.js", "index.html"],
-    "directories": { "output": "dist" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "signAndEditExecutable": false },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Bhadala Payroll" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "logo-full.jpg",
+      "applogo.jpg",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": true,
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Bhadala Payroll"
+    }
+  },
+  "homepage": "https://github.com/BongaNkala/Bhadala",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BongaNkala/Bhadala.git"
   }
 }
