@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
+const lic = require('./license');
 const path = require('path');
 const fs = require('fs');
 const file = () => path.join(app.getPath('userData'), 'bhadala-data.json');
@@ -23,5 +24,9 @@ const refocus = (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (
 ipcMain.handle('print', (e) => new Promise((res) => e.sender.print({ silent: false, printBackground: true, pageSize: 'A4' }, () => { refocus(e); res(true); })));
 ipcMain.handle('pdf', async (e, name) => { const buf = await e.sender.printToPDF({ pageSize: 'A4', printBackground: true }); const r = await dialog.showSaveDialog({ defaultPath: name }); refocus(e); if (r.canceled) return false; fs.writeFileSync(r.filePath, buf); return true; });
 ipcMain.handle('import', async (e) => { const r = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Backup', extensions: ['json'] }] }); refocus(e); return r.canceled ? null : fs.readFileSync(r.filePaths[0], 'utf8'); });
+ipcMain.handle('lic:status', () => lic.status());
+ipcMain.handle('lic:activate', (_e, k) => lic.activate(k));
+ipcMain.handle('lic:remove', () => lic.remove());
+ipcMain.handle('open', (_e, url) => { if (/^(mailto:|https:\/\/)/.test(url)) shell.openExternal(url); });
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());

@@ -4,7 +4,7 @@
 
 **South African payroll software for Windows.** A product of Thee Landlord (Pty) Ltd - Digital Solutions.
 
-Bhadala runs PAYE, UIF and SDL payroll, prints A4 payslips, manages rosters and shifts with overtime, tracks leave and staff loans, and produces EMP201 and tax-certificate summaries. Your data stays on your computer.
+Bhadala is **free for up to 3 employees**; a licence key unlocks more. It runs PAYE, UIF and SDL payroll, prints A4 payslips, manages rosters and shifts with overtime, tracks leave and staff loans, and produces EMP201 and tax-certificate summaries. Your data stays on your computer.
 
 ## Features
 - Monthly, fortnightly or weekly payroll runs

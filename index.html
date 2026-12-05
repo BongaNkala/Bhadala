@@ -47,6 +47,8 @@ button{background:#1b1b1f;color:#f1d27a}button:hover{background:#35353b}button.g
 .ps-head{border-bottom-color:#c9a227!important}.ps-title h1{color:#9a7410!important}.ps-box h4{color:#9a7410!important}.ps-net b{color:#f1d27a}.bar i{background:linear-gradient(180deg,#e5c25c,#a17a1c)!important}
 #splash{position:fixed;inset:0;background:#0c0c0e;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .5s}#splash.out{opacity:0;pointer-events:none}#splash img{width:min(460px,62vw);border-radius:16px}.bar2{width:260px;height:4px;background:#ffffff22;border-radius:9px;overflow:hidden}.bar2 i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#a17a1c,#f1d27a);border-radius:9px;animation:ld 1s ease-in-out infinite}@keyframes ld{0%{margin-left:-40%}100%{margin-left:100%}}
 @media print{#splash{display:none!important}}
+.plan{margin:18px 6px 0;padding:11px 13px;border-radius:12px;background:#ffffff12;border:1px solid #c9a22755;cursor:pointer;font-size:12px;color:#cfcfd4;display:grid;gap:2px}.plan b{color:#f1d27a;font-size:13px}.plan:hover{background:#ffffff1c}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.plan-c{display:flex;flex-direction:column;gap:8px;margin:0}.pl-t{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#9a7410}.pl-p{font-size:30px;font-weight:800;letter-spacing:-.02em}.pl-p small{font-size:14px;font-weight:500;color:#667}.plan-c.best{border-color:#c9a227;box-shadow:0 0 0 2px #c9a22744,0 8px 22px #0a2a280b}.plan-c button{margin-top:auto}
 </style></head><body>
 <nav><div class="brand"><img src="applogo.jpg" alt="Bhadala"></div><div id="menu"></div></nav>
 <main id="v"></main><div id="slip"></div><div id="toast"></div><div id="splash"><img src="logo-full.jpg" alt="Bhadala"><div class="bar2"><i></i></div></div><div id="modal"></div>
@@ -62,7 +64,7 @@ function ask(m,fn){$('#modal').innerHTML=`<div class="mb"><div class="mc"><p>${e
 window.addEventListener('error',e=>toast('Error: '+e.message,true));window.addEventListener('unhandledrejection',e=>toast('Error: '+(e.reason&&e.reason.message||e.reason),true));
 const ppy=()=>+db.company.freq||12;
 const defPeriod=()=>{const d=new Date().toISOString();return ppy()==12?d.slice(0,7):d.slice(0,10)};
-let payDate='',q='',tab='dash',edit=null,period=defPeriod(),inputs={},preview=null,taxYear=new Date().getFullYear()+(new Date().getMonth()>=2?1:0);
+let LIC={free:3,tier:'free',max:3},payDate='',q='',tab='dash',edit=null,period=defPeriod(),inputs={},preview=null,taxYear=new Date().getFullYear()+(new Date().getMonth()>=2?1:0);
 const pdate=p=>new Date(p.length==7?p+'-01':p);
 const taxYearOf=p=>{const d=pdate(p);return d.getFullYear()+(d.getMonth()>=2?1:0)};
 function ageAt(dob,end){if(!dob)return 30;const d=new Date(dob),e=new Date(end);let a=e.getFullYear()-d.getFullYear();if(e<new Date(e.getFullYear(),d.getMonth(),d.getDate()))a--;return a}
@@ -77,9 +79,9 @@ function calc(emp,add,ded,per,loanAvail){
   const loan=Math.min(+emp.loanInst||0,loanAvail??(+emp.loanBal||0)),other=(+ded||0)+(+emp.recDed||0);
   return{empId:emp.id,name:emp.name,basic:+emp.basic||0,allow,add:+add||0,gross,paye,uif,uifEr:uif,sdl,ret,ded:other,loan,net:gross-paye-uif-ret-other-loan};
 }
-const ICON={"dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/>", "emp": "<circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 3a4 4 0 0 1 0 8M22 21v-1a5 5 0 0 0-4-5\"/>", "roster": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/>", "run": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "hist": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6\"/>", "leave": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19\"/>", "rep": "<path d=\"M3 3v18h18\"/><path d=\"M8 16v-5M13 16V7M18 16v-8\"/>", "set": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>"};
-const MENU=[['dash','Dashboard'],['emp','Employees'],['roster','Roster & Shifts'],['run','Payroll Run'],['hist','Payslips & History'],['leave','Leave & Loans'],['rep','Reports & Payments'],['set','Settings & Tax Tables']];
-function render(){$('#menu').innerHTML=MENU.map(([k,l])=>`<a class="${tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</a>`).join('');({dash,emp,roster,run,hist,leave,rep,set})[tab]()}
+const ICON={"license":"<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M10.8 12.2L20 3M16 7l3 3M14 9l2 2\"/>","dash": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1\"/>", "emp": "<circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 3a4 4 0 0 1 0 8M22 21v-1a5 5 0 0 0-4-5\"/>", "roster": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/>", "run": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "hist": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6\"/>", "leave": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19\"/>", "rep": "<path d=\"M3 3v18h18\"/><path d=\"M8 16v-5M13 16V7M18 16v-8\"/>", "set": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>"};
+const MENU=[['dash','Dashboard'],['emp','Employees'],['roster','Roster & Shifts'],['run','Payroll Run'],['hist','Payslips & History'],['leave','Leave & Loans'],['license','Licence'],['rep','Reports & Payments'],['set','Settings & Tax Tables']];
+function render(){$('#menu').innerHTML=MENU.map(([k,l])=>`<a class="${tab===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}</a>`).join('')+`<div class="plan" onclick="go('license')"><b>${planLabel()}</b><span>${empCount()} / ${LIC.max>=1e6?'unlimited':LIC.max} employees</span></div>`;({dash,emp,roster,run,hist,leave,rep,license,set})[tab]();if(tab!=='license'&&overLimit())$('#v').insertAdjacentHTML('afterbegin',`<div class="card" style="border-color:#e0942e;background:#fff8e8"><b>Licence needed.</b> You have ${empCount()} employees but your plan allows ${LIC.max}. You can still view your data and export backups, but finalizing payroll, payslips and payment files are locked. <a href="#" onclick="go('license');return false" style="color:#8f6b12;font-weight:700">Activate or request a licence</a></div>`);expBanner()}
 const go=k=>{tab=k;edit=null;render()};
 const FREQ={12:'Monthly',26:'Fortnightly',52:'Weekly'};
 function dash(){const runs=db.runs,last=runs.at(-1),sum=k=>last?last.lines.reduce((a,l)=>a+l[k],0):0,td=iso(new Date()),on=db.employees.filter(e=>{const s=shiftOf(e.id,td);return s&&!s.off}).length;
@@ -99,7 +101,7 @@ function emp(){
  if(edit){const e=edit;$('#v').innerHTML=`<h2>${e.name?'Edit':'New'} employee</h2><div class="card"><div class="f">${EF.map(([k,l,t])=>k=='idNo'?fld(k,l,e[k],t).replace('<input','<input oninput="idChk()"'):fld(k,l,e[k],t)).join('')}</div><div id="idmsg" class="note" style="margin-top:8px"></div>
  <div class="row" style="margin-top:14px"><button onclick="saveEmp()">Save</button><button class="g" onclick="go('emp')">Cancel</button></div></div>`;return}
  const COL=['#35353b','#e0942e','#5b6ee1','#c05a8a','#4a9d5b','#d9534f'],ini=n=>n.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase(),L=db.employees.filter(e=>(e.name+e.position+e.taxNo).toLowerCase().includes(q.toLowerCase()));
- $('#v').innerHTML=`<div class="row"><div class="sp"><h2>Employees</h2><div class="sub">${db.employees.length} on payroll</div></div><div style="width:240px"><input id="q" placeholder="Search employees" value="${esc(q)}" oninput="q=this.value;emp();const i=$('#q');i.focus();i.setSelectionRange(99,99)"></div><button onclick="edit={id:Date.now(),leaveDays:15};render()">+ Add employee</button></div>
+ $('#v').innerHTML=`<div class="row"><div class="sp"><h2>Employees</h2><div class="sub">${db.employees.length} on payroll</div></div><div style="width:240px"><input id="q" placeholder="Search employees" value="${esc(q)}" oninput="q=this.value;emp();const i=$('#q');i.focus();i.setSelectionRange(99,99)"></div><button onclick="addEmp()">+ Add employee</button></div>
  <div class="card" style="padding:6px 8px"><table><tr><th>Employee</th><th>Position</th><th>Tax no.</th><th class="n">Basic salary</th><th></th></tr>
  ${L.map(e=>`<tr><td><span class="av" style="background:${COL[e.id%6]}">${esc(ini(e.name))}</span>${esc(e.name)}</td><td>${esc(e.position)}</td><td>${esc(e.taxNo)}</td><td class="n">${R(e.basic)}</td>
  <td class="n"><button class="g" onclick="edit={...db.employees.find(x=>x.id==${e.id})};render()">Edit</button> <button class="r" onclick="delEmp(${e.id})">Delete</button></td></tr>`).join('')||'<tr><td colspan=5 class="note">No employees found.</td></tr>'}</table></div>`}
@@ -107,9 +109,10 @@ function saIdOk(s){if(!/^\d{13}$/.test(s))return null;let t=0;for(let i=12;i>=0;
 function idChk(){const s=($('#e_idNo').value||'').replace(/\s/g,''),m=$('#idmsg');if(!s){m.textContent='';return}if(!/^\d{13}$/.test(s)){m.textContent='South African ID numbers have 13 digits (passports are accepted too).';return}
  if(!saIdOk(s)){m.textContent='This ID number fails the checksum. Please double-check it.';m.style.color='#c0392b';return}m.style.color='';const yy=+s.slice(0,2),y=(yy<=new Date().getFullYear()%100?2000:1900)+yy;
  const dob=`${y}-${s.slice(2,4)}-${s.slice(4,6)}`;m.textContent='Valid ID number. Date of birth '+dob+', '+(+s.slice(6,10)>=5000?'male':'female')+'.';if(!$('#e_dob').value)$('#e_dob').value=dob}
+function addEmp(){if(empCount()>=LIC.max){toast(`Your plan allows ${LIC.max} employees. Activate a licence to add more.`,true);return go('license')}edit={id:Date.now(),leaveDays:15};render()}
 function saveEmp(){const e={...edit};for(const [k] of EF)e[k]=$('#e_'+k).value;
  if(!e.name.trim())return toast('Please enter the employee name',true);if(!e.empNo)e.empNo='E'+String(db.employees.length+1).padStart(3,'0');
- const i=db.employees.findIndex(x=>x.id==e.id);i<0?db.employees.push(e):db.employees[i]=e;save();toast('Employee saved');go('emp')}
+ const i=db.employees.findIndex(x=>x.id==e.id);if(i<0&&empCount()>=LIC.max){toast(`Your plan allows ${LIC.max} employees. Activate a licence to add more.`,true);return go('license')}i<0?db.employees.push(e):db.employees[i]=e;save();toast('Employee saved');go('emp')}
 function delEmp(id){ask('Delete this employee? Past payroll runs are kept.',()=>{db.employees=db.employees.filter(e=>e.id!=id);save();render()})}
 function run(){const m=ppy()==12;
  $('#v').innerHTML=`<h2>Payroll Run (${FREQ[ppy()]})</h2><div class="card"><div class="row"><div><label>${m?'Pay month':'Period end date'}</label><input type="${m?'month':'date'}" id="per" value="${period}" onchange="period=this.value;payDate='';preview=null;render()"></div>
@@ -124,7 +127,7 @@ function run(){const m=ppy()==12;
 function setIn(id,k,v){(inputs[period+id]=inputs[period+id]||{})[k]=v}
 function doPreview(){if(!period)return toast('Choose a pay period',true);const old=db.runs.find(r=>r.period===period);
  preview=db.employees.map(e=>{const i=inputs[period+e.id]||{},prev=old&&old.lines.find(l=>l.empId==e.id),l=calc(e,i.add,i.ded,period,(+e.loanBal||0)+(prev?prev.loan:0));l.otHrs=+i.otHrs||0;l.otRate=Math.round((+e.basic||0)*ppy()/52/OT_AFTER*1.5*100)/100;return l});render()}
-function finalize(){const old=db.runs.find(r=>r.period===period);
+function finalize(){if(!gate('Finalizing payroll'))return;const old=db.runs.find(r=>r.period===period);
  if(old)for(const l of old.lines){const e=db.employees.find(x=>x.id==l.empId);if(e&&l.loan)e.loanBal=(+e.loanBal||0)+l.loan}
  for(const l of preview){const e=db.employees.find(x=>x.id==l.empId);if(e&&l.loan)e.loanBal=Math.max(0,(+e.loanBal||0)-l.loan)}
  db.runs=db.runs.filter(r=>r.period!==period);db.runs.push({period,lines:preview,payDate:payDate||defPay(period),at:new Date().toISOString()});db.runs.sort((a,b)=>a.period<b.period?-1:1);save();preview=null;toast('Payroll run finalized');go('hist')}
@@ -149,7 +152,7 @@ function slipHTML(r,l){const e=db.employees.find(x=>x.id==l.empId)||{},c=db.comp
  <div class="ps-2"><div class="ps-box"><h4>Employer contributions (not deducted from pay)</h4>${p('UIF (employer 1%)',R(l.uifEr))}${p('Skills development levy',R(l.sdl))}</div>
  <div class="ps-box"><h4>Year to date (tax year ${(ty-1)+'/'+String(ty).slice(2)})</h4>${p('Gross earnings',R(y.gross))}${p('PAYE',R(y.paye))}${p('UIF',R(y.uif))}${p('Net pay',R(y.net))}</div></div>
  <div class="ps-foot">Please check this payslip and report any errors to your employer. Generated by Bhadala Payroll, a product of Thee Landlord (Pty) Ltd.</div></div>`}
-async function slips(p,id,pdf){const r=db.runs.find(x=>x.period===p),ls=r.lines.filter(l=>!id||l.empId==id);
+async function slips(p,id,pdf){if(!gate('Payslips'))return;const r=db.runs.find(x=>x.period===p),ls=r.lines.filter(l=>!id||l.empId==id);
  $('#slip').innerHTML=ls.map(l=>slipHTML(r,l)).join('');document.body.classList.add('ps');
  try{if(pdf)await window.api.pdf(`payslip-${p}${id?'-'+ls[0].name.replace(/\W+/g,'_'):'-all'}.pdf`);else await window.api.print()}finally{document.body.classList.remove('ps')}}
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -181,6 +184,25 @@ function periodRange(p){if(p.length==7){const a=new Date(p+'-01T12:00');return[a
 function otPay(e,p){const[a,b]=periodRange(p);let ot=0;for(let m=mondayOf(a);m<=b;m=addD(m,7)){if(m>=a&&m<=b)ot+=Math.max(0,weekHrs(e.id,m)-OT_AFTER)}
  const rate=(+e.basic||0)*ppy()/52/OT_AFTER;return{ot,pay:Math.round(ot*rate*1.5*100)/100}}
 function importOT(){let n=0;db.employees.forEach(e=>{const r=otPay(e,period);(inputs[period+e.id]=inputs[period+e.id]||{}).add=r.pay||'';inputs[period+e.id].otHrs=r.ot;if(r.ot)n++});toast(n?`Overtime imported for ${n} employee(s) at 1.5x`:'No overtime found on the roster for this period');render()}
+
+function expBanner(){if(LIC.tier!=='licensed'||!LIC.expires||tab==='license')return;const d=Math.ceil((new Date(LIC.expires+'T23:59:59')-new Date())/864e5);if(d<=14)$('#v').insertAdjacentHTML('afterbegin',`<div class="card" style="border-color:#c9a227;background:#fffaf0"><b>Your licence ${d<=0?'expires today':'expires in '+d+' day'+(d==1?'':'s')}</b> (${dmy(LIC.expires)}). Renew to keep more than ${LIC.free} employees. <a href="#" onclick="go('license');return false" style="color:#8f6b12;font-weight:700">Renew now</a></div>`)}
+const PRICE={monthly:149,yearly:999},empCount=()=>db.employees.length,overLimit=()=>empCount()>LIC.max;
+const planLabel=()=>LIC.tier==='licensed'?'Licensed':LIC.tier==='expired'?'Licence expired':'Free plan';
+function gate(what){if(overLimit()){toast(`${what} needs a licence: ${empCount()} employees, plan allows ${LIC.max}.`,true);go('license');return false}return true}
+function license(){const n=empCount(),L=LIC,lic=L.tier==='licensed',cap=L.max>=1e6?'unlimited':L.max;
+ $('#v').innerHTML=`<h2>Licence</h2><div class="sub">Bhadala is free for up to ${L.free} employees. A licence unlocks more.</div>
+ <div class="card"><div class="row"><div class="sp"><h3 style="margin:0">${planLabel()}${lic&&L.name?' to '+esc(L.name):''}</h3><div class="note">${lic?esc(L.edition||'')+(L.expires?' &middot; valid until '+dmy(L.expires):' &middot; perpetual'):L.tier==='expired'?'Expired on '+dmy(L.expires)+'. The free plan ('+L.free+' employees) applies until you renew.':'Up to '+L.free+' employees, no key needed.'}</div></div><span class="tag" style="background:${lic?'#4a9d5b':L.tier==='expired'?'#c0392b':'#35353b'}">${lic?'Active':L.tier==='expired'?'Expired':'Free'}</span></div>
+ <div class="row" style="margin:0"><b>Employees in use</b><span class="sp"></span><b class="${n>L.max?'ot':''}">${n} of ${cap}</b></div></div>
+ <div class="card"><h3>Activate a licence key</h3><textarea id="lk" placeholder="Paste your licence key here (it starts with BHD1-)" style="height:92px;font:12px Consolas,monospace"></textarea>
+ <div class="row" style="margin:12px 0 0"><button onclick="actLic()">Activate</button>${lic||L.tier==='expired'?'<button class="r" onclick="ask(\'Remove this licence from this computer?\',remLic)">Remove licence</button>':''}</div></div>
+ <h3 style="margin:22px 0 12px">Plans</h3><div class="plans">
+  <div class="card plan-c"><span class="pl-t">Free</span><div class="pl-p">R0</div><div class="note">Up to ${L.free} employees, no time limit</div></div>
+  <div class="card plan-c"><span class="pl-t">Pro Monthly</span><div class="pl-p">R${PRICE.monthly}<small> / month</small></div><div class="note">Unlimited employees. Flexible, renew each month.</div><button onclick="buyLic('monthly')">Request monthly licence</button></div>
+  <div class="card plan-c best"><span class="pl-t">Pro Yearly &middot; best value</span><div class="pl-p">R${PRICE.yearly}<small> / year</small></div><div class="note">Unlimited employees. Save R${PRICE.monthly*12-PRICE.yearly} a year (about R${Math.round(PRICE.yearly/12)} a month).</div><button onclick="buyLic('yearly')">Request yearly licence</button></div></div>
+ <p class="note" style="margin-top:14px">Choose a plan and we will reply with payment details and your licence key. Keys work offline.</p>`}
+async function actLic(){const r=await window.api.licActivate($('#lk').value);if(!r.ok)return toast(r.error,true);LIC=r.status;toast('Licence activated');render()}
+async function remLic(){LIC=await window.api.licRemove();toast('Licence removed');render()}
+function buyLic(plan){const nm=plan==='yearly'?'Pro Yearly (R'+PRICE.yearly+' per year)':'Pro Monthly (R'+PRICE.monthly+' per month)';window.api.open('mailto:info@theelandlord.co.za?subject='+encodeURIComponent('Bhadala licence request: '+nm)+'&body='+encodeURIComponent(`Plan: ${nm}\nCompany: ${db.company.name||''}\nNumber of employees: ${empCount()}\nContact name and number:\n`))}
 const taken=(id,type)=>db.leave.filter(x=>x.empId==id&&new Date(x.date).getFullYear()==new Date().getFullYear()&&(!type||x.type===type)).reduce((a,x)=>a+(+x.days||0),0);
 function leave(){
  $('#v').innerHTML=`<h2>Leave & Loans</h2><div class="card"><h3>Record leave</h3><div class="f"><div><label>Employee</label><select id="l_emp">${db.employees.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></div>
@@ -206,10 +228,10 @@ function rep(){const yrs=[...new Set(db.runs.map(r=>taxYearOf(r.period)).concat(
  <p class="note">These are the totals you capture on SARS e@syFile Employer. Bhadala does not submit to SARS.</p></div><h3>EMP201 and payments</h3>${emp201}`}
 const dl=(n,t)=>window.api.exportFile(n,t).then(ok=>ok&&toast('File saved'));
 const num=v=>typeof v==='number'?v.toFixed(2):v;
-function csv(p){const r=db.runs.find(x=>x.period===p);dl(`bhadala-${p}.csv`,'Name,Basic,Allowances,Additions,Gross,PAYE,UIF_EE,UIF_ER,SDL,Retirement,Loan,OtherDed,Net\n'+r.lines.map(l=>[`"${l.name}"`,l.basic,l.allow,l.add,l.gross,l.paye,l.uif,l.uifEr,l.sdl,l.ret,l.loan,l.ded,l.net].map(num).join(',')).join('\n'))}
-function bank(p){const r=db.runs.find(x=>x.period===p),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+function csv(p){if(!gate('Payroll export'))return;const r=db.runs.find(x=>x.period===p);dl(`bhadala-${p}.csv`,'Name,Basic,Allowances,Additions,Gross,PAYE,UIF_EE,UIF_ER,SDL,Retirement,Loan,OtherDed,Net\n'+r.lines.map(l=>[`"${l.name}"`,l.basic,l.allow,l.add,l.gross,l.paye,l.uif,l.uifEr,l.sdl,l.ret,l.loan,l.ded,l.net].map(num).join(',')).join('\n'))}
+function bank(p){if(!gate('Bank payment file'))return;const r=db.runs.find(x=>x.period===p),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
  dl(`bhadala-bank-${p}.csv`,'Beneficiary,Bank,Branch code,Account number,Account type,Amount,Reference\n'+r.lines.map(l=>{const e=db.employees.find(x=>x.id==l.empId)||{};return[q(l.name),q(e.bank),q(e.branch),q(e.acct),q(e.acctType),l.net.toFixed(2),q('Salary '+p)].join(',')}).join('\n'))}
-function irp(){const rs=db.runs.filter(r=>taxYearOf(r.period)==taxYear),tot={};
+function irp(){if(!gate('Tax certificate export'))return;const rs=db.runs.filter(r=>taxYearOf(r.period)==taxYear),tot={};
  rs.forEach(r=>r.lines.forEach(l=>{const t=tot[l.empId]=tot[l.empId]||{name:l.name,gross:0,paye:0,uif:0,ret:0};t.gross+=l.gross;t.paye+=l.paye;t.uif+=l.uif;t.ret+=l.ret}));
  dl(`bhadala-tax-certificates-${taxYear}.csv`,'Employee,Tax number,Gross remuneration,PAYE,UIF,Retirement\n'+Object.entries(tot).map(([id,t])=>[`"${t.name}"`,`"${(db.employees.find(e=>e.id==id)||{}).taxNo||''}"`,t.gross,t.paye,t.uif,t.ret].map(num).join(',')).join('\n'))}
 function set(){const c=db.company,t=db.tax;
@@ -223,11 +245,11 @@ function set(){const c=db.company,t=db.tax;
  <textarea id="tx" style="width:100%;height:180px;font:12px Consolas,monospace">${esc(JSON.stringify(t,null,1))}</textarea>
  <div class="row" style="margin-top:10px"><button onclick="saveTax()">Save tax tables</button><button class="g" onclick="db.tax=TAX_DEFAULT;save();render()">Reset to defaults</button></div></div>
  <div class="card"><h3>Backup & restore</h3><p class="note">Bhadala keeps an automatic safety copy of your data every time you save. You can also export a backup file, or restore one.</p><div class="row"><button class="g" onclick="dl('bhadala-backup.json',JSON.stringify(db,null,2))">Export full backup</button><button class="g" onclick="restore()">Restore from backup file</button></div></div>
- <div class="card" style="text-align:center"><img src="logo-full.jpg" alt="Bhadala" style="max-width:340px;border-radius:12px"><div class="note" style="margin-top:10px">Bhadala v0.5.0 &middot; A product of Thee Landlord (Pty) Ltd - Digital Solutions</div></div>`}
+ <div class="card" style="text-align:center"><img src="logo-full.jpg" alt="Bhadala" style="max-width:340px;border-radius:12px"><div class="note" style="margin-top:10px">Bhadala v0.6.0 &middot; A product of Thee Landlord (Pty) Ltd - Digital Solutions</div></div>`}
 function setLogo(i){const f=i.files[0];if(!f)return;if(f.size>400000)return toast('Logo is too large (max 400 KB)',true);const r=new FileReader();r.onload=()=>{db.company.logo=r.result;save();toast('Logo saved');render()};r.readAsDataURL(f)}
 async function restore(){const t=await window.api.importFile();if(!t)return;let d;try{d=JSON.parse(t);if(!Array.isArray(d.employees))throw 0}catch{return toast('That is not a valid Bhadala backup file',true)}
  ask(`Restore ${d.employees.length} employee(s) and ${(d.runs||[]).length} payroll run(s)? This replaces your current data.`,()=>{db={...db,...d,company:{...db.company,...d.company}};save();toast('Backup restored');render()})}
 function saveCo(){for(const k of['name','reg','payeRef','uifRef','sdlRef','address'])db.company[k]=$('#c_'+k).value;db.company.sdl=$('#c_sdl').value==='1';db.company.freq=+$('#c_freq').value;period=defPeriod();preview=null;save();toast('Company saved');render()}
 function saveTax(){try{db.tax=JSON.parse($('#tx').value);save();toast('Tax tables saved')}catch{toast('Invalid JSON in tax tables',true)}}
-(async()=>{try{const d=await window.api.load();if(d){db={...db,...d,company:{...db.company,...d.company}};period=defPeriod()}}catch(e){toast('Could not load saved data: '+e.message,true)}render();setTimeout(()=>{const s=$('#splash');s.className='out';setTimeout(()=>s.remove(),600)},1400)})();
+(async()=>{try{LIC=await window.api.licStatus();const d=await window.api.load();if(d){db={...db,...d,company:{...db.company,...d.company}};period=defPeriod()}}catch(e){toast('Could not load saved data: '+e.message,true)}render();setTimeout(()=>{const s=$('#splash');s.className='out';setTimeout(()=>s.remove(),600)},1400)})();
 </script></body></html>
